@@ -1,0 +1,94 @@
+{
+  "name": "campmix33",
+  "productName": "CampMix 3.9.1",
+  "version": "3.9.1",
+  "description": "Пульт живого переключения фоновой музыки и генератор бесшовных бесконечных миксов для лагеря — патч 3.9.1 (исправлена регрессия из 3.9: освобождение тональной EQ-коррекции нейроперехода занимало всего 50мс в самом хвосте перехода — слышимый «рывок» громкости/тембра ровно там, где переход должен был уже устаканиться; теперь коррекция держится первую половину перехода и плавно отпускается на протяжении всей второй половины). Патчи 3.3-3.9 багованы — не использовать; используйте 3.9.1.",
+  "main": "main.js",
+  "author": "CampMix",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "fluent-ffmpeg": "2.1.3"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "camp.campmix33.app",
+    "productName": "CampMix 3.9.1",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "vendor/ffmpeg/mac",
+          "to": "ffmpeg"
+        }
+      ]
+    },
+    "dmg": {
+      "title": "CampMix 3.9.1",
+      "contents": [
+        {
+          "x": 150,
+          "y": 190,
+          "type": "file"
+        },
+        {
+          "x": 410,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "vendor/ffmpeg/win",
+          "to": "ffmpeg"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "CampMix-3.9.1-Windows-Setup.exe"
+    },
+    "extraResources": [
+      {
+        "from": "notices",
+        "to": "notices"
+      }
+    ]
+  }
+}
