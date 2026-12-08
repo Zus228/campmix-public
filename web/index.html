@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CampMix Mini</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="studio">
+    <header class="intro">
+      <div>
+        <span class="mini-label">CampMix Mini</span>
+        <h1>Собери свой микс</h1>
+      </div>
+      <p>Соедини две дорожки плавным переходом и сохрани их одним WAV. Аудио обрабатывается на твоём устройстве.</p>
+    </header>
+
+    <div class="tracks">
+      <section class="panel track track-a" aria-labelledby="title-a">
+        <div class="track-header">
+          <h2 id="title-a">Первая дорожка</h2>
+          <span id="duration-a" class="duration"></span>
+        </div>
+        <label class="file-control" for="file-a">
+          <span>Выбрать первый трек</span>
+          <input type="file" id="file-a" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.opus,.aiff">
+        </label>
+        <p class="file-name" id="name-a" aria-live="polite">Файл не выбран</p>
+        <canvas id="wave-a" class="wave" aria-hidden="true"></canvas>
+        <audio id="audio-a" class="player" controls preload="metadata" aria-label="Прослушать первую дорожку" hidden></audio>
+        <div class="fields">
+          <label for="start-a">Начало, с<input id="start-a" type="number" inputmode="decimal" min="0" step="0.001" value="0" disabled></label>
+          <label for="end-a">Конец, с<input id="end-a" type="number" inputmode="decimal" min="0" step="0.001" disabled></label>
+        </div>
+      </section>
+
+      <section class="panel track track-b" aria-labelledby="title-b">
+        <div class="track-header">
+          <h2 id="title-b">Вторая дорожка</h2>
+          <span id="duration-b" class="duration"></span>
+        </div>
+        <label class="file-control" for="file-b">
+          <span>Выбрать второй трек</span>
+          <input type="file" id="file-b" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.opus,.aiff">
+        </label>
+        <p class="file-name" id="name-b" aria-live="polite">Файл не выбран</p>
+        <canvas id="wave-b" class="wave" aria-hidden="true"></canvas>
+        <audio id="audio-b" class="player" controls preload="metadata" aria-label="Прослушать вторую дорожку" hidden></audio>
+        <div class="fields">
+          <label for="start-b">Начало, с<input id="start-b" type="number" inputmode="decimal" min="0" step="0.001" value="0" disabled></label>
+          <label for="end-b">Конец, с<input id="end-b" type="number" inputmode="decimal" min="0" step="0.001" disabled></label>
+        </div>
+      </section>
+    </div>
+
+    <div class="workspace">
+      <section class="panel transition" aria-labelledby="transition-heading">
+        <h2 id="transition-heading">Переход</h2>
+        <div class="transition-fields">
+          <label for="fade">Длительность, с<input id="fade" type="number" inputmode="decimal" min="0" max="30" step="0.01" value="3"></label>
+          <label for="curve">Кривая
+            <select id="curve">
+              <option value="equal-power">С равной мощностью</option>
+              <option value="linear">Линейная</option>
+            </select>
+          </label>
+        </div>
+        <p id="transition-help" class="hint">Первая дорожка затихает, пока вторая набирает громкость. Поставь 0 для стыка без перехода.</p>
+        <button type="button" id="render" class="primary" disabled>Подготовить микс</button>
+      </section>
+
+      <section class="panel mix" aria-labelledby="mix-heading">
+        <div class="track-header">
+          <h2 id="mix-heading">Микс</h2>
+          <span id="mix-duration" class="duration"></span>
+        </div>
+        <canvas id="wave-mix" class="wave" aria-hidden="true"></canvas>
+        <audio class="player" id="mix-audio" controls preload="metadata" aria-label="Прослушать готовый микс" hidden></audio>
+        <p class="hint" id="empty-result">Здесь появятся предпрослушивание и готовый файл.</p>
+        <progress id="progress" value="0" max="1" aria-label="Подготовка микса" hidden></progress>
+        <a id="download" class="download" download="CampMix-mini.wav" hidden>Скачать WAV</a>
+      </section>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Добавь две дорожки. До 30 минут и 340 МиБ на файл. Микс до 30 минут.</p>
+  </main>
+</body>
+</html>
