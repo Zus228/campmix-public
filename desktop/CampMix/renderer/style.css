@@ -1,0 +1,1157 @@
+/* ===== CampMix 2.6 — neon cyberpunk skin (deeper pass) =====
+   Every selector below keeps the exact class/ID names app.js relies on —
+   only colors, type, borders, radii and glow/texture touches changed, plus
+   pure-decoration ::before/::after layers with pointer-events:none. Fonts
+   are bundled locally (renderer/fonts/) on purpose: this app runs at camps
+   with no reliable internet, so it can't depend on a font CDN. */
+
+@font-face {
+  font-family: 'Russo One';
+  src: url('fonts/RussoOne-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Russo One';
+  src: url('fonts/RussoOne-400-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Exo 2';
+  src: url('fonts/Exo2-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+  font-weight: 400 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Exo 2';
+  src: url('fonts/Exo2-600-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-weight: 400 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/JetBrainsMono-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+  font-weight: 400 700; font-style: normal; font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #07070d;
+  --panel: #0f1122;
+  --panel-2: #161832cc;
+  --border: #2c2f5c;
+  --text: #e9edff;
+  --muted: #8d93c4;
+  --accent: #00f0ff;      /* neon cyan — tab/active/highlight */
+  --accent-ink: #05161a;
+  --primary: #ff2bd6;     /* neon magenta — primary actions */
+  --danger: #ff4d6d;
+  --good: #2af598;
+  --violet: #8b5cf6;
+  --radius: 10px;
+  --font-display: 'Russo One', 'Exo 2', sans-serif;
+  --font-body: 'Exo 2', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-app-region: no-drag;
+  user-select: none;
+}
+
+.app {
+  display: flex; flex-direction: column; height: 100vh; position: relative;
+  background:
+    /* Patch 2.9.5: actual spray-can overspray clusters (irregular blob +
+       scattered speckle dots, not just a soft color wash) in the two far
+       corners — real graffiti texture instead of a plain glow. */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 260'%3E%3Cg fill='%23ff2bd6' opacity='0.16'%3E%3Cellipse cx='70' cy='60' rx='90' ry='58' transform='rotate(-18 70 60)'/%3E%3Ccircle cx='150' cy='40' r='10'/%3E%3Ccircle cx='168' cy='78' r='6'/%3E%3Ccircle cx='190' cy='50' r='4'/%3E%3Ccircle cx='40' cy='120' r='5'/%3E%3Ccircle cx='95' cy='135' r='3.5'/%3E%3Ccircle cx='205' cy='95' r='3'/%3E%3C/g%3E%3C/svg%3E") top left / 640px 460px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 260'%3E%3Cg fill='%2300f0ff' opacity='0.14'%3E%3Cellipse cx='280' cy='55' rx='80' ry='50' transform='rotate(14 280 55)'/%3E%3Ccircle cx='200' cy='90' r='9'/%3E%3Ccircle cx='320' cy='30' r='5'/%3E%3Ccircle cx='340' cy='75' r='4'/%3E%3Ccircle cx='250' cy='120' r='4.5'/%3E%3Ccircle cx='185' cy='55' r='3'/%3E%3C/g%3E%3C/svg%3E") top right / 640px 460px no-repeat,
+    radial-gradient(ellipse 900px 420px at 12% -8%, #ff2bd612, transparent),
+    radial-gradient(ellipse 900px 500px at 92% 6%, #00f0ff12, transparent),
+    repeating-linear-gradient(180deg, #ffffff05 0px, #ffffff05 1px, transparent 1px, transparent 26px),
+    repeating-linear-gradient(45deg, #00f0ff06 0px, #00f0ff06 1px, transparent 1px, transparent 34px),
+    var(--bg);
+}
+/* Patch 2.9.9: CRT scanlines drifting slowly downward — the single most
+   recognizable cyberpunk-HUD texture, layered under the film grain below.
+   mix-blend-mode:overlay + low opacity keeps it a texture, never a
+   readability problem; the drift is slow and looping so it reads as "old
+   monitor" ambiance rather than a distraction. */
+.app::before {
+  content: ''; position: absolute; inset: -4px 0 0 0; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(180deg, #000 0px, #000 1px, transparent 1px, transparent 3px);
+  opacity: 0.22; mix-blend-mode: overlay;
+  animation: scanlineDrift 10s linear infinite;
+}
+@keyframes scanlineDrift {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app::before { animation: none; }
+}
+/* Faint film-grain overlay — static, cheap (one SVG turbulence tile), adds
+   texture without costing a running animation. */
+.app::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  opacity: 0.05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Patch 2.9.5: a street-art signature tag pinned in the bottom-right corner
+   of the app — a hand-sprayed stencil outline with the studio's initials
+   and a scatter of overspray specks around it, the way a tag sits on a
+   wall. Fixed (not scrolling with `main`), low enough opacity to never
+   compete with real content, never interactive. */
+.app-tag {
+  position: fixed; right: 14px; bottom: 10px; z-index: 0; pointer-events: none;
+  width: 64px; height: 64px; opacity: 0.5;
+}
+.app-tag svg { width: 100%; height: 100%; display: block; }
+
+.topbar {
+  -webkit-app-region: drag;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 20px 14px 90px;
+  background: #0b0c18e6;
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+
+/* `.header-stack` wraps the topbar + preview bar so the bar can be
+   positioned relative to it (see below) without needing a hardcoded pixel
+   offset for the topbar's height. */
+.header-stack { position: relative; flex: none; }
+
+/* Global mini-player — visible regardless of active tab, so starting a
+   preview in the Library and switching to Mix Builder doesn't lose the
+   transport. Only one track ever previews at a time (TrackPreviewPlayer),
+   so a single global bar is simpler and more useful than one per tab.
+   Positioned as an ABSOLUTE overlay (anchored to `.header-stack`, which sits
+   exactly under the topbar via `top: 100%`) rather than a normal flex child
+   of `.app` — showing or hiding it used to resize `main` out from under
+   itself (main is `flex:1`), visibly shifting the whole page every time a
+   preview started or stopped; switching directly between two different
+   tracks used to do this TWICE in quick succession (hide, then show again)
+   since starting a new preview briefly reported "nothing playing" first —
+   see TrackPreviewPlayer.play()'s _stopSilently() in audioEngine.js for the
+   other half of that fix. As an overlay, appearing/disappearing only ever
+   draws on top of whatever's at the top of `main` — it can no longer move
+   anything else on the page, in either scenario. */
+.preview-bar {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
+  display: flex; align-items: center; gap: 12px; padding: 8px 20px;
+  background: #0a0b18e6; backdrop-filter: blur(6px); border-bottom: 1px solid var(--border);
+  box-shadow: 0 8px 24px -10px #000000a0;
+}
+/* This element's own `display: flex` above (needed for its row layout)
+   outranks the browser's built-in `[hidden] { display: none }` rule, since
+   any author stylesheet rule beats a user-agent one regardless of
+   specificity — without this, toggling the `hidden` property in app.js had
+   no visual effect and the bar stayed on screen permanently, empty, even
+   with nothing previewing. */
+.preview-bar[hidden] { display: none; }
+.preview-bar-stop {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-ink); cursor: pointer; font-size: 10px;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px #00f0ff77;
+}
+.preview-bar-name {
+  flex: none; font-family: var(--font-body); font-size: 13px; font-weight: 700; color: var(--text);
+  max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.preview-bar-time { flex: none; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.preview-seek {
+  flex: 1; accent-color: var(--accent); height: 4px;
+}
+
+.brand {
+  position: relative; z-index: 2;
+  font-family: var(--font-display); font-weight: 400; font-size: 15px; letter-spacing: 0.5px;
+  color: var(--accent);
+  /* Static chromatic-aberration layers (cyan/magenta offset either side of
+     the glyph) instead of the plain single glow — reads as a glitch/print
+     misregistration effect, the graffiti-adjacent look asked for, at zero
+     animation cost. */
+  text-shadow: 1px 0 0 #ff2bd699, -1px 0 0 #00f0ff99, 0 0 14px #00f0ff55, 0 0 2px #fff;
+  /* Patch 2.9.9: the static RGB-split above now briefly SNAPS into a
+     sharper double-offset every few seconds instead of just sitting there —
+     a real signal-glitch flicker, not a constant distraction (96% of the
+     cycle is the calm resting state). */
+  animation: brandGlitch 6.5s ease-in-out infinite;
+}
+@keyframes brandGlitch {
+  0%, 91%, 100% { text-shadow: 1px 0 0 #ff2bd699, -1px 0 0 #00f0ff99, 0 0 14px #00f0ff55, 0 0 2px #fff; transform: translate(0, 0); }
+  92% { text-shadow: 2px 0 0 #ff2bd6dd, -3px 0 0 #00f0ffdd, 0 0 16px #00f0ff88; transform: translate(-1px, 0); }
+  93.5% { text-shadow: -3px 0 0 #ff2bd6dd, 2px 0 0 #00f0ffdd, 0 0 16px #00f0ff88; transform: translate(1px, 0); }
+  95% { text-shadow: 1px 0 0 #ff2bd699, -1px 0 0 #00f0ff99, 0 0 14px #00f0ff55, 0 0 2px #fff; transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand { animation: none; }
+}
+.brand::before {
+  /* Spray-paint underlay: a couple of soft, irregular colored blobs behind
+     the wordmark, like an underlit tag on a wall. Purely decorative. */
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: -14px; top: -10px; width: 130px; height: 34px;
+  background:
+    radial-gradient(ellipse 46px 20px at 20% 40%, #ff2bd63d, transparent 70%),
+    radial-gradient(ellipse 40px 18px at 75% 60%, #00f0ff33, transparent 70%);
+  filter: blur(2px);
+}
+/* Patch 2.9.5: actual paint drips running down from the wordmark — a
+   streak-plus-bulb pair per drip, the classic tagged-wall motif, in place
+   of leaving the underlay as the only graffiti cue on the logo itself. */
+.brand::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: 4px; top: 100%; width: 150px; height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 30'%3E%3Crect x='10' y='0' width='3' height='15' rx='1.5' fill='%23ff2bd6' opacity='0.5'/%3E%3Ccircle cx='11.5' cy='18' r='3' fill='%23ff2bd6' opacity='0.5'/%3E%3Crect x='46' y='0' width='2.5' height='10' rx='1.25' fill='%2300f0ff' opacity='0.45'/%3E%3Ccircle cx='47.25' cy='12' r='2.2' fill='%2300f0ff' opacity='0.45'/%3E%3Crect x='96' y='0' width='2.5' height='13' rx='1.25' fill='%2300f0ff' opacity='0.4'/%3E%3Ccircle cx='97.25' cy='16' r='2.6' fill='%2300f0ff' opacity='0.4'/%3E%3C/svg%3E") no-repeat;
+}
+.brand .version-tag {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: var(--bg); background: var(--primary);
+  padding: 2px 7px; border-radius: 4px; margin-left: 6px; vertical-align: middle;
+  box-shadow: 0 0 10px #ff2bd688;
+}
+/* Patch 2.9.9.9: a blinking terminal-style cursor right after the version
+   tag — a small, cheap "this is a live system" signature, the kind of
+   detail a HUD readout carries. */
+.brand .version-tag::after {
+  content: '_'; margin-left: 3px; animation: cursorBlink 1.1s steps(1) infinite;
+}
+@keyframes cursorBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .brand .version-tag::after { animation: none; opacity: 0.6; }
+}
+
+.tabs { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+
+.tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.tab-btn:hover { color: var(--text); background: #ffffff0c; border-color: var(--border); }
+.tab-btn.active { color: var(--accent-ink); background: var(--accent); animation: tabGlowPulse 2.4s ease-in-out infinite; }
+
+@keyframes tabGlowPulse {
+  0%, 100% { box-shadow: 0 0 12px #00f0ff55; }
+  50% { box-shadow: 0 0 20px #00f0ff99; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-btn.active { animation: none; box-shadow: 0 0 16px #00f0ff66; }
+}
+
+.volume { margin-left: auto; display: flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+.volume input[type=range] { width: 110px; }
+
+main { flex: 1; overflow-y: auto; padding: 22px 28px 60px; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+/* Patch 3.3, per direct user feedback ("больше киберпанка больше неоновых
+   графити"): a big ambient spray-tag watermark sitting low in the Live
+   pult's own empty space — the same hand-sprayed "CM" mark as the fixed
+   .app-tag signature in the corner, just much larger and low-opacity, like
+   a tag on a wall behind everything else rather than a UI element. Purely
+   decorative (no pointer-events, negative z-index so it never competes with
+   real content), and positioned so it never overlaps the mood grid itself. */
+#tab-live { position: relative; }
+#tab-live::after {
+  content: ''; position: absolute; left: 50%; bottom: 20px; width: 520px; height: 520px;
+  transform: translateX(-50%); pointer-events: none; z-index: -1; opacity: 0.09;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%2300f0ff' stroke-width='6'%3E%3Ccircle cx='100' cy='100' r='88'/%3E%3C/g%3E%3Ctext x='100' y='128' text-anchor='middle' font-family='Russo One, sans-serif' font-size='84' fill='%23ff2bd6'%3ECM%3C/text%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Section headers (Library tab's "Настроения" / "Треки (N)", etc.) — bare
+   <h3> elements get the same display-font treatment as the panel headers
+   elsewhere, instead of falling back to default browser heading styling.
+   `.mb-column h3` below is more specific and keeps its own look. */
+main h3 {
+  font-family: var(--font-display); font-weight: 400; font-size: 15px;
+  color: var(--text); letter-spacing: .02em; margin: 28px 0 12px;
+  text-shadow: 0 0 10px #00f0ff33;
+}
+main h3:first-child { margin-top: 0; }
+
+/* Buttons */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  cursor: pointer;
+  color: var(--accent-ink);
+  background: var(--accent);
+  transition: box-shadow .12s ease, transform .12s ease;
+}
+.btn.primary { background: var(--primary); color: #1a0212; }
+.btn.accent { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: #ffffff10; color: var(--text); border-color: var(--border); }
+.btn.small { padding: 6px 10px; font-size: 12px; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn:hover:not(:disabled) { box-shadow: 0 0 14px currentColor; transform: translateY(-1px); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 0 16px #ff2bd699; }
+.btn.accent:hover:not(:disabled) { box-shadow: 0 0 16px #00f0ff99; }
+.btn.ghost:hover:not(:disabled) { box-shadow: none; border-color: var(--accent); }
+
+/* HUD-style corner brackets that fade in on hover for the two "commit to an
+   action" button styles — a small targeting-reticle accent, common in
+   cyberpunk interfaces, applied sparingly (not on every button) so it stays
+   a flourish rather than noise. */
+.btn.primary, .btn.accent { position: relative; }
+.btn.primary::before, .btn.primary::after,
+.btn.accent::before, .btn.accent::after {
+  content: ''; position: absolute; width: 7px; height: 7px; opacity: 0;
+  border-color: currentColor; transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.btn.primary::before, .btn.accent::before { top: -3px; left: -3px; border-top: 2px solid; border-left: 2px solid; }
+.btn.primary::after, .btn.accent::after { bottom: -3px; right: -3px; border-bottom: 2px solid; border-right: 2px solid; }
+.btn.primary:hover:not(:disabled)::before, .btn.primary:hover:not(:disabled)::after,
+.btn.accent:hover:not(:disabled)::before, .btn.accent:hover:not(:disabled)::after { opacity: 0.9; }
+
+/* Live board */
+.nowplaying-bar {
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #131632, #0c0e1c);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 0 0 1px #00000060, 0 10px 30px -12px #00f0ff22;
+}
+/* A faint diagonal highlight slowly sweeps across the bar — a scanning-
+   light cue that reads as "this panel is live", not just decoration. */
+.nowplaying-bar::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -30%; width: 24%;
+  background: linear-gradient(100deg, transparent, #00f0ff14, transparent);
+  animation: npSweep 6s linear infinite; pointer-events: none;
+}
+@keyframes npSweep {
+  0% { left: -30%; }
+  100% { left: 120%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nowplaying-bar::after { display: none; }
+}
+/* Patch 3.3, per direct user feedback ("больше киберпанка больше неоновых
+   графити"): a spray-paint drip running down the bar's own left accent
+   stripe — the classic graffiti "drip" silhouette, in the same neon accent
+   the stripe already uses. Positioned to stay fully inside the bar's own
+   (deliberately clipped, see .nowplaying-bar's overflow:hidden above and
+   its own sweep-highlight comment) bounds rather than changing that
+   overflow behavior — pure CSS (data-URI ::before), no new markup. */
+.nowplaying-bar::before {
+  content: ''; position: absolute; left: 0; top: 0; width: 16px; height: 64px; pointer-events: none; opacity: 0.75; z-index: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 64'%3E%3Cpath d='M3 0 Q0 20 2 32 Q3 42 6 42 Q9 42 9 32 Q9 16 6 0 Z' fill='%2300f0ff'/%3E%3C/svg%3E") no-repeat;
+  filter: drop-shadow(0 0 4px #00f0ffaa);
+}
+.np-label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
+.np-title { font-family: var(--font-display); font-size: 23px; font-weight: 400; margin-top: 6px; color: #fff; }
+.np-mood { margin-top: 6px; font-size: 13px; color: var(--accent); }
+/* Patch 3.3: the TRACK's own position/duration — always visible while
+   something is playing (unlike .np-transition below, which only shows
+   during an actual crossfade). Deliberately given its own accent (--good,
+   not the transition bar's magenta/cyan) so the two lines read as two
+   different kinds of progress at a glance, not one restyled twice. */
+.np-track-progress { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+/* Patch 3.8 bug-hunt (per direct user report — "выбрать вручную до сих пор
+   не работает", eventually traced to something else entirely): measured
+   live that #npTransition appearing (see its own [hidden] rule just below)
+   shifts .moodGrid — and every "Выбрать вручную" button in it — down by
+   exactly 38px (its own 26px rendered height plus this row's 12px
+   margin-top, both collapsed by `display:none` while hidden). A user's
+   click naturally lands right as this shift happens, since clicking a
+   mood is what STARTS the transition that makes the bar appear a moment
+   later — so a button they were aiming at moves out from under a
+   click already in flight. This row was previously `display:none` while
+   hidden too, for the same reason (nothing plays -> no progress to show,
+   the far less frequent case, but the same fix applies): `visibility`
+   instead of `display` keeps 10px margin-top + this row's own height
+   permanently reserved, so nothing below ever needs to move again. */
+.np-track-progress[hidden] { display: flex; visibility: hidden; }
+.np-track-progress-track {
+  flex: 1; height: 5px; background: #ffffff12; border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+}
+.np-track-progress-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, var(--good), var(--accent));
+  box-shadow: 0 0 6px #2af59888; transition: width 0.1s linear;
+}
+.np-track-progress-time { flex: none; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.np-transition { margin-top: 12px; }
+/* Patch 3.8 bug-hunt — the actual root cause of "Выбрать вручную до сих
+   пор не работает": see .np-track-progress[hidden]'s own comment just
+   above for the full measurement (38px shift, exactly this row's 26px
+   height plus its 12px margin-top). This is the row that toggles on
+   EVERY single crossfade — by far the most frequent, and most directly
+   tied to a user's own mood-switch click — so it was the primary driver
+   of the reported misses, not any actual flaw in the click handling
+   itself (which was already re-verified extensively and found correct on
+   its own). */
+.np-transition[hidden] { display: block; visibility: hidden; }
+.np-transition-label {
+  display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 5px;
+}
+.np-transition-track { height: 6px; background: #ffffff12; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.np-transition-fill {
+  height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent));
+  box-shadow: 0 0 8px #00f0ff88; transition: width 0.1s linear;
+}
+
+/* Patch 3.4 — live speed control, by direct user request to sit INSIDE the
+   now-playing panel rather than as a separate bolted-on block. Its own
+   accent (--violet, already the app's "third concept" marker after
+   --good/--accent for track-progress and --primary/--accent for
+   transition) so all three rows read as related but distinct at a glance. */
+.np-speed { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.np-speed-row { display: flex; align-items: center; gap: 10px; }
+.np-speed-row-glide { margin-top: 6px; opacity: 0.75; }
+.np-speed-icon { flex: none; font-size: 13px; filter: drop-shadow(0 0 4px var(--violet)); }
+.np-speed-value {
+  flex: none; width: 52px; text-align: right; font-family: var(--font-mono); font-size: 12px;
+  color: var(--violet); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.np-speed-glide-label {
+  flex: none; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--muted); width: 58px;
+}
+.np-speed-glide-value {
+  flex: none; width: 40px; text-align: right; font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.np-speed-reset {
+  flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+  background: #ffffff0a; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; transition: color .12s ease, border-color .12s ease;
+}
+.np-speed-reset:hover { color: var(--violet); border-color: var(--violet); }
+
+/* Custom range-slider skin — "много делений" reads better as a real tick
+   rail than a bare OS slider, and a themed thumb/track keeps it inside the
+   same HUD language as everything else on this bar. Both sliders below
+   share the base look; .np-glide-slider is the same skin at a slimmer
+   scale + muted accent so it visually reads as the secondary control. */
+.np-speed-slider, .np-glide-slider {
+  flex: 1; -webkit-appearance: none; appearance: none; height: 18px; background: transparent; cursor: pointer;
+}
+/* Patch 3.7 bug-hunt — see the matching comment in index.html: this wrapper
+   IS the flex:1 box now (the slider inside it fills it edge to edge via
+   width:100%, no longer flex:1 itself), so .np-speed-ticks below can anchor
+   to it directly instead of independently spanning .np-speed-row's full
+   width (which includes the icon/value/reset-button this wrapper does not). */
+/* margin-bottom reserves the room .np-speed-ticks used to claim in normal
+   flow, back before it became position:absolute against this wrapper — the
+   row below (.np-speed-row-glide) would otherwise sit right under the
+   slider itself, with the tick labels overlapping it. */
+.np-speed-slider-wrap { position: relative; flex: 1; margin-bottom: 14px; }
+.np-speed-slider-wrap .np-speed-slider { flex: none; width: 100%; }
+.np-speed-slider::-webkit-slider-runnable-track, .np-glide-slider::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px; background:
+    repeating-linear-gradient(90deg, #ffffff2a 0 1px, transparent 1px 10%),
+    linear-gradient(90deg, #ffffff10, #ffffff10);
+  border: 1px solid var(--border);
+}
+.np-speed-slider::-moz-range-track, .np-glide-slider::-moz-range-track {
+  height: 4px; border-radius: 999px; background: #ffffff10; border: 1px solid var(--border);
+}
+.np-speed-slider::-webkit-slider-thumb, .np-glide-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 13px; height: 13px; border-radius: 50%; margin-top: -5px;
+  background: var(--violet); box-shadow: 0 0 8px var(--violet), 0 0 0 2px #07070d; border: none; cursor: pointer;
+}
+.np-speed-slider::-moz-range-thumb, .np-glide-slider::-moz-range-thumb {
+  width: 13px; height: 13px; border-radius: 50%; background: var(--violet);
+  box-shadow: 0 0 8px var(--violet), 0 0 0 2px #07070d; border: none; cursor: pointer;
+}
+.np-glide-slider::-webkit-slider-thumb { width: 10px; height: 10px; margin-top: -3.5px; box-shadow: 0 0 5px var(--violet), 0 0 0 2px #07070d; opacity: 0.85; }
+.np-glide-slider::-moz-range-thumb { width: 10px; height: 10px; opacity: 0.85; }
+
+/* Patch 3.6 — native <datalist> tick marks (the `list=` attribute on every
+   range input in this app now points at one) render as faint hairlines
+   directly on the associated <input type=range> itself, purely from the
+   browser's own UA logic — the <datalist> element that HOLDS the <option>
+   values stays exactly as invisible as it always is by default (it is
+   metadata, not content). Bug-hunt finding, per direct user feedback
+   ("плашка слишком высокая, занимает пол экрана"): an earlier version of
+   this file explicitly forced `datalist { display: block; }`, thinking
+   that was needed for the ticks to render — it wasn't, and it made every
+   <datalist> in the document (nine of them, one per ticked slider) show up
+   as its own empty block box in normal document flow, stacking real,
+   unwanted height into the now-playing panel and every settings section
+   that has one. Removed — the ticks render identically without it, and
+   the datalists go back to taking up no space at all.
+   Chromium draws each <option> as a ::-webkit-datalist pseudo-element
+   directly below the track; Firefox has no equivalent render, so its
+   sliders fall back to the plain track (still fully functional — list=
+   also drives Tab/arrow-key snapping either way). */
+input[type=range] { accent-color: var(--violet); }
+.np-speed-ticks {
+  position: absolute; left: 0; right: 0; top: 100%;
+  display: flex; justify-content: space-between; margin: 2px 2px 0;
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: .02em; color: var(--muted); opacity: 0.65;
+}
+
+/* Patch 3.6, by direct user request — automatic tempo-matching toggle,
+   folded into the same violet "speed" visual family as the rest of
+   .np-speed (a smaller/quieter switch than the headline neuro-mode one —
+   this is a sub-setting of the speed control, not an equally major mode). */
+.np-tempo-row { margin-top: 8px; justify-content: space-between; }
+.np-tempo-toggle { gap: 8px; }
+.np-tempo-toggle .switch-track { width: 32px; height: 17px; }
+.np-tempo-toggle .switch-track::before { width: 12px; height: 12px; }
+.np-tempo-toggle input:checked + .switch-track::before { transform: translateX(15px); }
+.np-tempo-toggle-text { font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
+.np-tempo-toggle input:checked ~ .np-tempo-toggle-text { color: var(--violet); text-shadow: 0 0 6px #8b5cf699; }
+.np-tempo-readout {
+  flex: none; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent);
+  text-shadow: 0 0 6px #00f0ff88; font-variant-numeric: tabular-nums;
+  animation: tempoReadoutFlicker 2.4s steps(12, end) infinite;
+}
+@keyframes tempoReadoutFlicker { 0%, 91%, 100% { opacity: 1; } 92% { opacity: 0.55; } 94% { opacity: 1; } 96% { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .np-tempo-readout { animation: none; } }
+.mb-tempo-bar { margin-top: -4px; }
+
+.live-settings {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.live-settings label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.live-settings input[type=range] { width: 130px; accent-color: var(--accent); }
+.live-settings select {
+  background: #ffffff0c; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; font-size: 12.5px; font-family: var(--font-body);
+}
+.checkbox input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.quick-launch { position: relative; margin-bottom: 18px; }
+.quick-launch input {
+  width: 100%; padding: 12px 16px; font-size: 14px; border-radius: var(--radius); font-family: var(--font-body);
+  background: var(--panel); border: 1px solid var(--border); color: var(--text);
+}
+.quick-launch input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #00f0ff22; }
+.quick-launch-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 20;
+  background: #0e1024; border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 16px 40px #000000a0, 0 0 0 1px #00f0ff22; overflow: hidden; max-height: 320px; overflow-y: auto;
+}
+.quick-launch-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-size: 13.5px;
+}
+.quick-launch-row:hover { background: #00f0ff12; }
+.quick-launch-row .ql-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 6px currentColor; }
+.quick-launch-row .ql-name { flex: 1; }
+.quick-launch-row .ql-mood { color: var(--muted); font-size: 11.5px; font-family: var(--font-mono); }
+.rename-btn {
+  background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 6px;
+}
+.rename-btn:hover { color: var(--accent); background: #00f0ff1a; }
+
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.mood-card {
+  position: relative;
+  border-radius: var(--radius);
+  /* Torn-poster corner: a small diagonal clip on the top-left only — the
+     hotkey badge (top-right) and the "выбрать вручную" button (bottom,
+     flex-end) both stay well clear of it. */
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+  padding: 18px;
+  min-height: 120px;
+  cursor: pointer;
+  border: 1px solid #ffffff22;
+  text-align: left;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 8px 24px #00000050;
+  transition: transform 0.12s ease, box-shadow .12s ease;
+  overflow: hidden;
+}
+/* A soft diagonal light streak across every card, independent of the mood's
+   own (JS-set, per-card) color — a spray-paint sheen rather than a flat tile.
+   Patch 2.9.9.9: on hover, the same streak SWEEPS across the card (a real
+   holographic-scan motion) instead of just sitting there — bigger
+   background so the sweep has somewhere to travel from/to. */
+.mood-card::before {
+  content: ''; position: absolute; inset: -20% -60%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 40%, #ffffff26 52%, transparent 64%);
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  mix-blend-mode: overlay;
+  transition: background-position 0.55s ease;
+}
+.mood-card:hover::before { background-position: 0 0; }
+@media (prefers-reduced-motion: reduce) {
+  .mood-card::before { transition: none; }
+}
+/* HUD corner brackets, same language as the Mix Builder/EQ panels — thin,
+   permanent, brighten further while the card is actively playing. */
+.mood-card .mc-corner-tl, .mood-card .mc-corner-br {
+  position: absolute; width: 13px; height: 13px; pointer-events: none; opacity: 0.65;
+}
+.mood-card .mc-corner-tl { top: 6px; left: 6px; border-top: 2px solid #ffffffb0; border-left: 2px solid #ffffffb0; }
+.mood-card .mc-corner-br { bottom: 6px; right: 6px; border-bottom: 2px solid #ffffffb0; border-right: 2px solid #ffffffb0; }
+.mood-card.playing .mc-corner-tl, .mood-card.playing .mc-corner-br { border-color: var(--accent); opacity: 1; }
+/* Patch 2.9.5: a small cluster of overspray speckles tucked into the torn
+   (clipped) top-left corner — reads as spray-can drift past the edge of a
+   stencil, the same real graffiti texture used elsewhere in this patch.
+   Patch 3.3, per direct user feedback ("больше киберпанка больше неоновых
+   графити"): grown from a tiny 30×30 corner accent into a real overspray
+   cluster spanning most of the card — a bigger blob plus a wider scatter of
+   speckles, the same shape language the .app background's own two corner
+   blobs already use, just sized to sit convincingly on a single card
+   instead of the whole window. */
+.mood-card::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 140'%3E%3Cg fill='white'%3E%3Cellipse cx='18' cy='14' rx='34' ry='20' opacity='0.14'/%3E%3Ccircle cx='58' cy='6' r='3.2' opacity='0.3'/%3E%3Ccircle cx='68' cy='20' r='2' opacity='0.24'/%3E%3Ccircle cx='80' cy='4' r='1.4' opacity='0.22'/%3E%3Ccircle cx='10' cy='34' r='2.4' opacity='0.24'/%3E%3Ccircle cx='30' cy='40' r='1.6' opacity='0.2'/%3E%3Ccircle cx='94' cy='12' r='1.2' opacity='0.18'/%3E%3C/g%3E%3C/svg%3E") top left / 100% 100% no-repeat;
+  mix-blend-mode: overlay;
+}
+/* Patch 3.3: a hand-drawn marker underline scrawled beneath the mood name —
+   a real "tagged" mark, not just typography. Drawn as a rough, slightly
+   wavy stroke (not a straight rule) so it reads as spray/marker, not a CSS
+   border. */
+.mood-card .mc-name {
+  position: relative;
+  display: inline-block;
+}
+.mood-card .mc-name::after {
+  content: ''; position: absolute; left: -2px; right: -6px; bottom: -4px; height: 5px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6 Q 15 2, 30 5 T 60 5 T 99 4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' opacity='0.55'/%3E%3C/svg%3E") no-repeat;
+  background-size: 100% 100%;
+}
+.mood-card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px #00000060, 0 0 18px #ffffff33; }
+.mood-card.playing { outline: 2px solid var(--accent); animation: moodPlayPulse 2.2s ease-in-out infinite; }
+@keyframes moodPlayPulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 24px #00f0ffaa; }
+  50% { box-shadow: 0 0 0 2px var(--accent), 0 0 40px #00f0ffee; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood-card.playing { animation: none; box-shadow: 0 0 0 1px var(--accent), 0 0 24px #00f0ffaa; }
+}
+.mood-card .mc-name { font-family: var(--font-display); font-size: 16px; font-weight: 400; letter-spacing: .02em; text-shadow: 0 1px 3px #00000060; }
+.mood-card .mc-meta { font-size: 12px; opacity: 0.9; margin-top: 6px; font-family: var(--font-mono); }
+.mood-card .mc-hotkey {
+  position: absolute; top: 10px; right: 12px;
+  background: #00000055; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; font-family: var(--font-mono);
+  border: 1px solid #ffffff33;
+}
+.mood-card .mc-expand {
+  align-self: flex-end;
+  background: #00000040;
+  border: 1px solid #ffffff2a;
+  color: white;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.mood-detail {
+  margin-top: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+}
+.mood-detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-family: var(--font-display); }
+.track-pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.track-pick-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border-radius: 8px; background: #ffffff08; cursor: pointer; border: 1px solid transparent;
+}
+.track-pick-row:hover { background: #00f0ff10; border-color: var(--border); }
+.track-pick-row.current { border-color: var(--accent); box-shadow: 0 0 10px #00f0ff44; }
+.track-pick-row .tpr-actions { display: flex; align-items: center; gap: 8px; }
+.track-pick-row .tpr-dur { color: var(--muted); font-size: 11.5px; font-family: var(--font-mono); }
+
+.hint { color: var(--muted); font-size: 12.5px; margin-top: 18px; line-height: 1.5; max-width: 780px; }
+
+/* Mix builder */
+.mixbuilder-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start; }
+.mb-column { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+/* Patch 2.9.9: HUD targeting-bracket corners — the same L-shaped accent
+   corners already used on the primary/accent buttons' hover state, applied
+   here permanently (not hover-gated) so the Mix Builder's two main panels
+   read as instrument consoles rather than plain cards. */
+.mb-column::before, .mb-column::after {
+  content: ''; position: absolute; width: 16px; height: 16px; pointer-events: none; opacity: 0.5;
+}
+.mb-column::before { top: -1px; left: -1px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+.mb-column::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+.mb-column h3 { margin-top: 0; font-size: 13.5px; font-family: var(--font-display); font-weight: 400; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.mb-column h4 { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; font-family: var(--font-mono); text-transform: uppercase; }
+
+.mb-picker { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.mb-picker-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; }
+.mb-picker-row:hover { background: #ffffff08; }
+.mb-picker-row input { width: 15px; height: 15px; accent-color: var(--accent); flex: none; }
+.mb-mood-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 6px currentColor; }
+.mb-picker-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-picker-mood { flex: none; font-size: 11px; color: var(--muted); font-family: var(--font-mono); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-btn.small { width: 22px; height: 22px; font-size: 10px; flex: none; }
+
+/* Position numbers are rendered explicitly (.mb-order-num) instead of the
+   native <ol> marker so they can be styled to match the theme — hence
+   list-style: none here despite this still being an <ol> semantically. */
+.mb-order-list { list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 6px; min-height: 40px; }
+.mb-order-list li {
+  display: flex; align-items: center; gap: 10px;
+  background: #ffffff08; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+}
+.mb-order-num {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.mb-order-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-order-list .order-controls button {
+  background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 6px;
+}
+.mb-order-list .order-controls button:hover { color: var(--accent); }
+.mb-order-actions { margin-top: 8px; display: flex; gap: 8px; }
+
+.field { display: block; font-size: 13px; color: var(--muted); margin-bottom: 16px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .02em; }
+/* Patch 2.9.9.9 addendum */
+.field-group-hint {
+  font-size: 12px; color: var(--muted); font-family: var(--font-body); text-transform: none;
+  letter-spacing: normal; line-height: 1.5; margin: -6px 0 12px; opacity: 0.85;
+}
+.field input[type=range] { width: 100%; margin-top: 6px; accent-color: var(--accent); }
+.field select {
+  width: 100%; margin-top: 6px; padding: 8px; border-radius: 8px; background: #ffffff0c; color: var(--text); border: 1px solid var(--border); font-family: var(--font-body); text-transform: none;
+}
+
+.mb-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.mb-ready-hint { font-size: 12px; color: var(--accent); min-height: 16px; }
+.mb-now-playing { font-size: 12.5px; color: var(--muted); min-height: 16px; }
+.mb-preview-scrubber { margin: 10px 0; }
+.mb-preview-time {
+  display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px;
+  color: var(--muted); margin-bottom: 5px;
+}
+.mb-preview-track {
+  position: relative; height: 10px; background: #ffffff12; border-radius: 999px; border: 1px solid var(--border);
+  cursor: pointer;
+}
+.mb-preview-fill {
+  position: absolute; inset: 0; width: 0%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--accent)); box-shadow: 0 0 8px #00f0ff88;
+}
+.mb-preview-marker {
+  position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ffffffaa;
+  pointer-events: none;
+}
+.mb-preview-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+.mb-progress { margin-top: 16px; }
+.mb-progress-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-family: var(--font-mono); }
+.mb-progress-track { height: 8px; background: #ffffff12; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.mb-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease; box-shadow: 0 0 10px #00f0ff88; }
+.mb-result { margin-top: 14px; font-size: 13px; color: var(--muted); word-break: break-all; font-family: var(--font-mono); }
+.mb-result a { color: var(--accent); }
+
+/* Library */
+/* Patch 2.9.9.9: found while testing the new export/import buttons — the
+   Library tab's toolbar used to sit right at main's top edge (0 extra
+   margin), which is exactly the strip the global preview-bar overlay
+   (#previewBar, position:absolute, see its own comment in this file) draws
+   over while a library preview is playing. With just one button there in
+   2.9.5 this was barely noticeable; with three it visibly clipped the new
+   ones. A tiny top margin — not full-height reserved space, which would
+   bring back the "wastes a permanent gutter" problem the overlay approach
+   was specifically chosen to avoid — is enough to clear the bar's actual
+   measured height (43px) with a small safety margin. */
+.library-toolbar { display: flex; align-items: center; gap: 14px; margin: 24px 0 22px; flex-wrap: wrap; }
+.drop-hint { color: var(--muted); font-size: 12.5px; border: 1px dashed var(--border); padding: 8px 14px; border-radius: 10px; flex: 1; }
+.drop-hint.drag-over { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 12px #00f0ff33 inset; }
+
+.library-filters { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.library-filters .lib-search {
+  flex: 1; min-width: 220px; padding: 8px 12px; border-radius: 8px; font-family: var(--font-body);
+  background: #ffffff0c; color: var(--text); border: 1px solid var(--border); font-size: 13px;
+}
+.library-filters .lib-search:focus { outline: none; border-color: var(--accent); }
+.library-filters select {
+  padding: 8px 10px; border-radius: 8px; background: #ffffff0c; color: var(--text); border: 1px solid var(--border); font-size: 13px; font-family: var(--font-body);
+}
+/* Patch 2.9.9.9 fix: the mood filter and sort control used to be bare
+   <select>s with no label — functionally fine, but with nothing beside them
+   naming what they do, "Сначала новые" alone reads as a stray piece of text
+   rather than an obviously-clickable sort control (found investigating a
+   report that sorting "didn't exist" — the logic was fine, but nothing on
+   screen said "this dropdown sorts the list"). A small uppercase label
+   above each makes both self-explanatory at a glance. */
+.filter-label-group { display: flex; flex-direction: column; gap: 3px; }
+.filter-label-group label {
+  font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+}
+
+.bulk-action-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--primary); color: #1a0212; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13px; font-weight: 700;
+  box-shadow: 0 0 20px #ff2bd655;
+}
+.bulk-action-bar select { padding: 6px 8px; border-radius: 6px; border: none; font-size: 12.5px; }
+.bulk-action-bar .btn.ghost {
+  background: #1a0212; color: #fff; border: 1px solid #ffffff33;
+}
+.bulk-action-bar .btn.ghost:hover { box-shadow: 0 0 12px #ffffff55; }
+.bulk-action-bar .btn.ghost.danger { color: #ffb3c2; }
+.bulk-action-bar .btn.ghost.danger:hover { color: #ffd6de; box-shadow: 0 0 14px #ff4d6d99; }
+.btn.ghost.danger { color: var(--danger); }
+.btn.ghost.danger:hover { color: #ff8099; box-shadow: 0 0 14px #ff4d6d77; }
+
+.mood-editor { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
+.mood-edit-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 190px;
+  border-left: 3px solid transparent;
+}
+.mood-edit-card input[type=text] {
+  width: 100%; background: #ffffff0a; border: 1px solid var(--border); color: var(--text); font-family: var(--font-body);
+  border-radius: 6px; padding: 5px 7px; font-size: 12.5px; margin-top: 4px;
+}
+.mood-edit-card .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.mood-edit-card input[type=text].hotkey-input { width: 44px; text-align: center; font-family: var(--font-mono); }
+.mood-edit-card input[type=color] { width: 28px; height: 26px; border: none; background: none; padding: 0; }
+.mood-edit-card label { font-size: 11px; color: var(--muted); font-family: var(--font-mono); text-transform: uppercase; }
+.mood-edit-card select { background: #ffffff0c; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font-size: 12px; font-family: var(--font-body); }
+#addMoodBtn { align-self: flex-start; }
+
+.track-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.track-table th { text-align: left; color: var(--accent); font-weight: 700; padding: 6px 10px; font-size: 11px; text-transform: uppercase; font-family: var(--font-mono); letter-spacing: .04em; }
+.track-table td { padding: 8px 10px; border-top: 1px solid var(--border); vertical-align: middle; }
+.track-table .track-name-input {
+  background: #ffffff0c; border: 1px solid var(--border); color: var(--text); border-radius: 6px;
+  padding: 6px 8px; width: 100%; font-family: var(--font-body); font-size: 13px;
+}
+.track-table .track-name-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px #00f0ff22; }
+.track-table select {
+  background: #ffffff0c; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; font-size: 12.5px; font-family: var(--font-body);
+}
+.track-table input.hotkey-cell { width: 40px; text-align: center; background: #ffffff0c; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px; font-family: var(--font-mono); }
+.track-table td:first-child, .track-table th:first-child { width: 26px; }
+.track-table .order-controls button {
+  background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 5px;
+}
+.track-table .order-controls button:hover:not(:disabled) { color: var(--accent); }
+.track-table .order-controls button:disabled { opacity: 0.25; cursor: not-allowed; }
+.analysis-badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono); border: 1px solid transparent; }
+.analysis-badge.ready { background: #2af59822; color: var(--good); border-color: #2af59844; }
+.analysis-badge.pending { background: #00f0ff1c; color: var(--accent); border-color: #00f0ff44; }
+.row-delete { background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 13px; }
+.row-delete:hover { text-shadow: 0 0 8px #ff4d6d; }
+.preview-btn {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: #ffffff0c;
+  color: var(--accent); cursor: pointer; font-size: 11px; line-height: 1; display: inline-flex;
+  align-items: center; justify-content: center;
+}
+.preview-btn:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 10px #00f0ff55; }
+.preview-btn.playing { background: var(--accent); color: var(--accent-ink); animation: previewPulse 1.6s ease-in-out infinite; }
+.preview-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+@keyframes previewPulse {
+  0%, 100% { box-shadow: 0 0 6px #00f0ff77; }
+  50% { box-shadow: 0 0 14px #00f0ffcc; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-btn.playing { animation: none; box-shadow: 0 0 10px #00f0ffaa; }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #ffffff1a; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #00f0ff33; }
+
+/* Rename modal — Electron's window.prompt() doesn't show a real native
+   dialog by default, so renaming uses this in-app modal instead. */
+.modal-overlay {
+  position: fixed; inset: 0; background: #030308cc; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.modal-box {
+  background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius);
+  padding: 20px; width: 360px; box-shadow: 0 20px 60px #000000a0, 0 0 30px -6px #00f0ff55;
+}
+.modal-box h4 { margin: 0 0 12px; font-size: 14px; font-family: var(--font-display); font-weight: 400; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
+.modal-box input[type=text] {
+  width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 14px; font-family: var(--font-body);
+  background: #ffffff0c; border: 1px solid var(--border); color: var(--text);
+}
+.modal-box input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #00f0ff22; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* Custom chevron for every <select> in the app, appended last so its
+   background-image/position win the cascade tie (equal class+element
+   specificity, later source wins) over each component's own `background:`
+   shorthand above — those keep their own background-color untouched since
+   this rule never sets one. Native select arrows didn't match the theme. */
+.app select {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2300f0ff' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px !important;
+  cursor: pointer;
+}
+
+/* Global output EQ */
+.eq-panel {
+  display: flex; gap: 36px; align-items: flex-end; justify-content: center;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 30px 40px 20px; margin: 20px 0; max-width: 560px;
+}
+.eq-band { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.eq-value {
+  font-family: var(--font-mono); font-size: 12px; color: var(--accent); min-height: 16px;
+  text-shadow: 0 0 8px #00f0ff77;
+}
+.eq-slider {
+  /* Chromium-only vertical range slider — safe here since this app only
+     ever runs inside Electron (Chromium), no cross-browser fallback needed. */
+  -webkit-appearance: slider-vertical;
+  writing-mode: vertical-lr;
+  width: 6px; height: 160px; accent-color: var(--accent); cursor: pointer;
+}
+.eq-freq-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+#eqResetBtn { margin-top: 4px; }
+/* A band pulled off 0dB gets a neon glow proportional to how far it's
+   pushed — reads at a glance which bands are actually doing something,
+   instead of having to check five identical-looking numbers. */
+.eq-band.boosted .eq-value { color: var(--good); text-shadow: 0 0 10px #2af59899; }
+.eq-band.cut .eq-value { color: var(--primary); text-shadow: 0 0 10px #ff2bd699; }
+.eq-band.boosted .eq-slider, .eq-band.cut .eq-slider { filter: drop-shadow(0 0 6px currentColor); }
+
+/* Patch 2.9.9: live frequency-response curve + presets — turns five
+   unlabeled sliders into an actual graphic EQ a non-audio-engineer can read
+   at a glance. The curve is drawn from the real BiquadFilterNodes
+   (AudioEngine.getEqResponseDb), never faked, so it can't drift out of sync
+   with what's actually being applied to the sound. */
+/* Patch 2.9.9.9: output-device picker */
+.output-device-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 26px; }
+.output-device-row select { min-width: 260px; }
+.output-device-hint { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+.output-device-hint.warn { color: var(--primary); }
+
+.eq-curve-wrap {
+  position: relative; max-width: 700px; margin: 18px 0 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 10px; box-shadow: inset 0 0 30px #00000066;
+}
+.eq-curve-wrap::before, .eq-curve-wrap::after {
+  content: ''; position: absolute; width: 16px; height: 16px; pointer-events: none; opacity: 0.6;
+}
+.eq-curve-wrap::before { top: -1px; left: -1px; border-top: 2px solid var(--primary); border-left: 2px solid var(--primary); }
+.eq-curve-wrap::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--primary); border-right: 2px solid var(--primary); }
+#eqCurveCanvas { display: block; width: 100%; height: 160px; }
+
+.eq-presets { display: flex; gap: 8px; flex-wrap: wrap; max-width: 560px; margin-bottom: 6px; }
+.eq-preset-btn {
+  font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--accent); background: #00f0ff10; border: 1px solid var(--accent);
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; transition: all .15s ease;
+}
+.eq-preset-btn:hover { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 12px #00f0ffaa; }
+
+/* Graffiti spray-paint accent behind every section header — a loose ring of
+   soft irregular blobs, like an underlit tag, echoing the same treatment
+   already used behind the topbar wordmark but sized for body headings. */
+/* z-index:0 (not just position:relative) is required here: without an
+   explicit z-index, `position:relative` alone does NOT establish a new
+   stacking context, so the ::before's z-index:-1 below was resolving
+   against some ancestor much further up the tree (with no ancestor of its
+   own explicitly establishing one either) instead of "just behind this
+   h3's own text" — in practice that painted the whole spray-stroke
+   completely invisible, behind other page content, no matter how high its
+   opacity was set. This was true since the accent was first added, not
+   something patch 2.9.5 introduced — this fix is what actually makes it
+   visible at all. */
+main h3 { position: relative; z-index: 0; }
+/* Patch 2.9.5: a real spray-can stroke (an irregular elongated blob, like
+   one pass of a spray can behind the text, plus its own overspray
+   speckle) instead of a soft, shapeless color wash — reads as an actual
+   graffiti mark under the heading, not just an ambient glow. */
+main h3::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: -14px; top: -12px; width: 260px; height: 48px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 48'%3E%3Cpath d='M8,28 Q20,14 44,18 Q74,8 106,19 Q150,7 188,20 Q222,12 248,24 Q234,36 200,30 Q158,39 118,29 Q80,37 48,28 Q22,35 8,28 Z' fill='%23ff2bd6' opacity='0.55'/%3E%3Cpath d='M14,30 Q40,22 80,26 Q130,18 180,27 Q216,20 240,28' stroke='%2300f0ff' stroke-width='3' fill='none' opacity='0.32' stroke-linecap='round'/%3E%3Ccircle cx='252' cy='18' r='2.6' fill='%2300f0ff' opacity='0.45'/%3E%3Ccircle cx='256' cy='31' r='1.7' fill='%23ff2bd6' opacity='0.4'/%3E%3Ccircle cx='4' cy='20' r='2' fill='%2300f0ff' opacity='0.4'/%3E%3Ccircle cx='0' cy='34' r='1.4' fill='%23ff2bd6' opacity='0.35'/%3E%3C/svg%3E") left center / 260px 48px no-repeat;
+}
+
+/* =====================================================================
+   Patch 3.0 — design pass: extends the existing neon-cyberpunk language
+   (HUD corner brackets, scanlines, glow) to the new surfaces this patch
+   adds, plus a permanent bottom HUD strip so the "instrument console"
+   framing holds even when nothing else on screen is animating.
+   ===================================================================== */
+
+/* Track-splitting editor — same modal chrome as the rename dialog
+   (.modal-box), just wider, with a canvas envelope + a scrollable list of
+   part rows instead of one text field. */
+.segment-modal-box { width: 620px; max-width: calc(100vw - 60px); max-height: 82vh; display: flex; flex-direction: column; }
+.segment-modal-hint { margin: 0 0 12px; max-width: none; }
+.segment-canvas-wrap {
+  position: relative; background: #05060d; border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px; margin-bottom: 14px; box-shadow: inset 0 0 20px #00000080;
+}
+#segmentCanvas {
+  display: block; width: 100%; height: 64px; cursor: pointer;
+  /* Patch 3.2: draggable start/end handles + click-to-preview live directly
+     on the waveform now (see setupSegmentCanvasDrag in app.js) — touch-action
+     none stops the browser's own scroll/zoom gestures from hijacking a
+     pointerdown before our own drag handling gets it. */
+  touch-action: none;
+}
+#segmentCanvas.dragging { cursor: ew-resize; }
+.segment-parts-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 300px; padding-right: 4px; margin-bottom: 12px; }
+.segment-part-row {
+  background: #ffffff08; border: 1px solid var(--border); border-left: 3px solid var(--border);
+  border-radius: 8px; padding: 8px 10px;
+}
+.segment-part-head { display: flex; align-items: center; gap: 8px; }
+.segment-part-num {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; background: #ffffff14; color: var(--muted);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.segment-part-name {
+  flex: 1; background: #ffffff0c; border: 1px solid var(--border); color: var(--text); border-radius: 6px;
+  padding: 5px 8px; font-family: var(--font-body); font-size: 12.5px;
+}
+.segment-part-name:focus { outline: none; border-color: var(--accent); }
+.segment-part-fields { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.segment-part-fields label {
+  display: flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+}
+.segment-part-fields input[type=number] {
+  width: 68px; background: #ffffff0c; border: 1px solid var(--border); color: var(--text); border-radius: 6px;
+  padding: 4px 6px; font-family: var(--font-mono); font-size: 12px;
+}
+.segment-part-fields select {
+  background: #ffffff0c; color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+  padding: 4px 6px; font-size: 12px; font-family: var(--font-body); text-transform: none;
+}
+.segment-part-dur { margin-left: auto; font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); text-shadow: 0 0 8px #00f0ff55; }
+#segmentAddPartBtn { align-self: flex-start; margin-bottom: 4px; }
+
+/* Library table — split button + "part N/M" badge, same visual family as
+   the existing preview-btn / row-delete controls. */
+.track-name-cell { display: flex; flex-direction: column; gap: 3px; }
+.track-name-cell .segment-badge {
+  align-self: flex-start; font-family: var(--font-mono); font-size: 10px; letter-spacing: .03em;
+  color: var(--violet); background: #8b5cf622; border: 1px solid #8b5cf655; border-radius: 4px; padding: 1px 6px;
+}
+.row-split {
+  background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  font-size: 12px; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+}
+.row-split:hover:not(:disabled) { color: var(--violet); border-color: var(--violet); box-shadow: 0 0 10px #8b5cf666; }
+.row-split:disabled { opacity: 0.25; cursor: not-allowed; }
+
+/* Bottom HUD status strip — a permanent instrument-panel readout, always
+   present regardless of tab, reinforcing the "this is a live console, not
+   a media player" identity even when nothing else is mid-animation. */
+.hud-strip {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: flex; align-items: center; gap: 10px; padding: 5px 16px;
+  background: #05060dee; backdrop-filter: blur(6px); border-top: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .03em; color: var(--muted);
+  -webkit-app-region: no-drag;
+}
+.hud-strip .hud-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hud-strip .hud-sep { opacity: 0.35; }
+.hud-dot { width: 7px; height: 7px; border-radius: 50%; background: #4a4f77; flex: none; }
+.hud-dot.live { background: var(--good); box-shadow: 0 0 8px #2af598cc; animation: hudPulse 1.4s ease-in-out infinite; }
+@keyframes hudPulse {
+  0%, 100% { box-shadow: 0 0 6px #2af598aa; }
+  50% { box-shadow: 0 0 12px #2af598ff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-dot.live { animation: none; }
+}
+#hudTransition.neuro-active { color: var(--violet); text-shadow: 0 0 8px #8b5cf6aa; }
+
+/* =====================================================================
+   Patch 3.1 — Нейрорежим: a full mode toggle, not one more dropdown entry.
+   Deliberately its own bar (not folded into .live-settings/.field rows) so
+   turning it on visually reads as "this panel just changed owner", not as
+   flipping one setting among equals.
+   ===================================================================== */
+.neuro-mode-bar {
+  display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(135deg, #1a1030, #100c22);
+  border: 1px solid var(--violet); border-radius: var(--radius);
+  padding: 14px 18px; margin-bottom: 16px;
+  box-shadow: 0 0 0 1px #00000060, 0 0 24px -8px #8b5cf655;
+}
+.mb-neuro-mode-bar { margin-bottom: 18px; }
+.neuro-mode-switch {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; width: fit-content;
+}
+.neuro-mode-switch input[type=checkbox] {
+  position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden;
+}
+.neuro-mode-switch .switch-track {
+  position: relative; flex: none; width: 42px; height: 22px; border-radius: 999px;
+  background: #ffffff14; border: 1px solid var(--border); transition: background .15s ease, border-color .15s ease;
+}
+.neuro-mode-switch .switch-track::before {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--muted); transition: transform .18s ease, background .18s ease;
+}
+.neuro-mode-switch input:checked + .switch-track {
+  background: #8b5cf655; border-color: var(--violet); box-shadow: 0 0 12px #8b5cf666;
+}
+.neuro-mode-switch input:checked + .switch-track::before {
+  transform: translateX(20px); background: var(--violet); box-shadow: 0 0 8px #8b5cf6cc;
+}
+.neuro-mode-switch input:focus-visible + .switch-track { outline: 2px solid var(--violet); outline-offset: 2px; }
+.neuro-mode-text {
+  font-family: var(--font-display); font-weight: 400; font-size: 14px; letter-spacing: .01em; color: var(--text);
+}
+.neuro-mode-switch input:checked ~ .neuro-mode-text { color: var(--violet); text-shadow: 0 0 8px #8b5cf699; }
+.neuro-mode-hint { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; max-width: 640px; }
+
+/* Controls neuro mode takes ownership of, while it's on, are given the
+   NATIVE `disabled` attribute (app.js) rather than a bespoke "look
+   disabled" class — real disabled semantics (no focus, no interaction) for
+   free, and `:has()` styles the enclosing label from that real state
+   instead of a second class that could drift out of sync with it. Dimmed
+   and inert rather than simply hidden, so it stays visible WHY they're
+   unavailable instead of the layout jumping around them. */
+.live-settings label:has(select:disabled, input:disabled),
+.mixbuilder-grid .field:has(select:disabled, input:disabled) {
+  opacity: 0.4; filter: grayscale(0.4);
+}

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' campmix-file: data:; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' campmix-file: data:; connect-src 'self' campmix-file:;" />
+  <title>CampMix 3.9.1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Decorative street-art signature tag, bottom-right — see .app-tag in style.css -->
+    <div class="app-tag" aria-hidden="true">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="50,6 62,10 74,18 82,28 88,42 86,56 80,68 70,78 58,84 44,84 32,78 20,68 14,54 14,40 20,26 30,16 40,8"
+                 fill="none" stroke="var(--accent)" stroke-width="2.5" opacity="0.8" />
+        <text x="50" y="58" text-anchor="middle" font-family="'Russo One','Exo 2',sans-serif" font-size="30" fill="var(--primary)">CM</text>
+        <circle cx="10" cy="20" r="2" fill="var(--accent)" />
+        <circle cx="92" cy="30" r="1.6" fill="var(--primary)" />
+        <circle cx="88" cy="72" r="2.2" fill="var(--accent)" />
+        <circle cx="14" cy="80" r="1.4" fill="var(--primary)" />
+        <circle cx="4" cy="50" r="1.4" fill="var(--accent)" />
+      </svg>
+    </div>
+
+    <div class="header-stack">
+      <header class="topbar">
+        <div class="brand">🏕️ CampMix <span class="version-tag">3.9.1</span></div>
+        <nav class="tabs">
+          <button class="tab-btn active" data-tab="live">Живой пульт</button>
+          <button class="tab-btn" data-tab="mixbuilder">Бесконечный микс</button>
+          <button class="tab-btn" data-tab="library">Библиотека</button>
+          <button class="tab-btn" data-tab="eq">Звук</button>
+        </nav>
+        <div class="volume">
+          <span>🔊</span>
+          <input id="masterVolume" type="range" min="0" max="1" step="0.01" value="0.9" list="volumeTicks" />
+          <datalist id="volumeTicks"><option value="0"></option><option value="0.25"></option><option value="0.5"></option><option value="0.75"></option><option value="1"></option></datalist>
+        </div>
+      </header>
+
+      <!-- Overlaid (position:absolute, see style.css), not a normal flex
+           child — showing/hiding it must never resize or shift `main`
+           underneath, which is exactly the "screen jumps" bug this fixes. -->
+      <div class="preview-bar" id="previewBar" hidden>
+        <button id="previewStopBtn" class="preview-bar-stop" title="Остановить прослушивание">■</button>
+        <span class="preview-bar-name" id="previewBarName"></span>
+        <span class="preview-bar-time" id="previewBarTime">0:00 / 0:00</span>
+        <input type="range" id="previewSeek" class="preview-seek" min="0" max="1000" value="0" step="1" />
+      </div>
+    </div>
+
+    <main>
+      <!-- LIVE BOARD -->
+      <section id="tab-live" class="tab-panel active">
+        <div class="nowplaying-bar">
+          <div class="np-label">Сейчас играет</div>
+          <div class="np-title" id="npTitle">— тишина —</div>
+          <div class="np-mood" id="npMood"></div>
+          <!-- Patch 3.3, by direct user request — a line for the TRACK's own
+               position/duration (like the library preview bar), separate
+               from np-transition below (which is only ever the CROSSFADE's
+               own progress, and only visible while one is actually running). -->
+          <div class="np-track-progress" id="npTrackProgress" hidden>
+            <div class="np-track-progress-track"><div class="np-track-progress-fill" id="npTrackProgressFill"></div></div>
+            <span class="np-track-progress-time" id="npTrackProgressTime">0:00 / 0:00</span>
+          </div>
+          <div class="np-transition" id="npTransition" hidden>
+            <div class="np-transition-label">
+              <span id="npTransitionLabel">Переход</span>
+              <span id="npTransitionTime">0.0 / 0.0 с</span>
+            </div>
+            <div class="np-transition-track"><div class="np-transition-fill" id="npTransitionFill"></div></div>
+          </div>
+          <!-- Patch 3.4, by direct user request — a live playback-speed
+               control, part of THIS panel (not a separate block bolted on
+               elsewhere) since it's exactly the same "what's happening to
+               the sound right now" concern as the track/transition lines
+               above it. Two sliders: target speed (many steps — see
+               setupSpeedControl's mapping in app.js) and how gently a click
+               on it glides there. -->
+          <div class="np-speed">
+            <div class="np-speed-row">
+              <span class="np-speed-icon" aria-hidden="true">⏩</span>
+              <!-- Patch 3.7 bug-hunt (per direct user report — "где шкала
+                   скорости 1 написано не там где на самом деле один"):
+                   .np-speed-ticks used to be its own flex row spanning the
+                   FULL width of .np-speed, independent of .np-speed-row —
+                   which is inset by this icon on the left and the value
+                   readout + reset button on the right (measured live: the
+                   slider's own box sat at x=78-1123px while the tick row
+                   sat at x=55-1217px, a completely different span), so
+                   "1×" (laid out at 50% of the WRONG box) landed 41px right
+                   of the slider's actual center/value=0 position. Wrapping
+                   the slider and its tick row together, with the ticks
+                   absolutely positioned against THIS wrapper (which is the
+                   flex:1 box the slider itself now fills edge to edge),
+                   ties them to the same box by construction instead of two
+                   independently-computed widths that happened to drift
+                   apart with this row's other children. -->
+              <div class="np-speed-slider-wrap">
+                <input type="range" id="npSpeedSlider" class="np-speed-slider" min="-50" max="50" step="1" value="0" list="speedTicks">
+                <div class="np-speed-ticks" aria-hidden="true"><span>0.5×</span><span>0.71×</span><span>1×</span><span>1.41×</span><span>2×</span></div>
+              </div>
+              <span class="np-speed-value" id="npSpeedValue">1.0×</span>
+              <button type="button" class="np-speed-reset" id="npSpeedReset" title="Сбросить скорость к 1×">⟲</button>
+            </div>
+            <datalist id="speedTicks"><option value="-50"></option><option value="-25"></option><option value="0"></option><option value="25"></option><option value="50"></option></datalist>
+            <div class="np-speed-row np-speed-row-glide">
+              <span class="np-speed-glide-label">плавность</span>
+              <input type="range" id="npGlideSlider" class="np-glide-slider" min="0" max="100" step="1" value="20" list="glideTicks">
+              <span class="np-speed-glide-value" id="npGlideValue">2.0 с</span>
+            </div>
+            <datalist id="glideTicks"><option value="0"></option><option value="20"></option><option value="40"></option><option value="60"></option><option value="80"></option><option value="100"></option></datalist>
+            <!-- Patch 3.6, by direct user request — automatic live
+                 tempo-matching toggle, folded into the SAME speed block
+                 (not a separate bolted-on panel) since it's the same "what's
+                 happening to playback speed" concern: when on, every
+                 transition auto-glides the outgoing track's tempo toward
+                 the incoming one's (see tempoMatchInfo in audioEngine.js).
+                 The readout only appears while a match is actually running. -->
+            <div class="np-speed-row np-tempo-row">
+              <label class="neuro-mode-switch np-tempo-toggle">
+                <input type="checkbox" id="npAutoTempoToggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span class="np-tempo-toggle-text">🎯 Авто-темп при переходах</span>
+              </label>
+              <span class="np-tempo-readout" id="npTempoReadout" hidden></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нейрорежим (Patch 3.1) — a full mode, not a dropdown entry: while
+             on, it is the ONLY authority over type/filtration/length below,
+             which is why those controls get visually disabled together with
+             it rather than living as one more independent setting. -->
+        <div class="neuro-mode-bar">
+          <label class="neuro-mode-switch">
+            <input type="checkbox" id="neuroModeToggle" />
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="neuro-mode-text">🧠 Режим нейроперехода</span>
+          </label>
+          <p class="neuro-mode-hint">Сам решает тип перехода, фильтрацию и длину под каждую конкретную пару треков — обычно строит уникальный переход, иногда (когда это и правда лучший выбор) сам включает проверенный «Авто». Пока включён — ручные настройки ниже недоступны.</p>
+        </div>
+
+        <div class="live-settings">
+          <label>Переход:
+            <input id="crossfadeSlider" type="range" min="2" max="30" step="1" value="6" list="crossfadeTicks" />
+            <datalist id="crossfadeTicks"><option value="2"></option><option value="8"></option><option value="14"></option><option value="20"></option><option value="26"></option><option value="30"></option></datalist>
+            <span id="crossfadeValue">6 с</span>
+          </label>
+          <label>Умная фильтрация:
+            <select id="smartFilterSelect"></select>
+          </label>
+          <label>Тип перехода:
+            <select id="transitionTypeSelect"></select>
+          </label>
+          <button id="stopAllBtn" class="btn ghost">Стоп</button>
+        </div>
+
+        <div class="quick-launch">
+          <input id="quickLaunchInput" type="text" placeholder="⚡ Быстрый запуск — начните печатать название трека… ( / )" autocomplete="off" />
+          <div class="quick-launch-results" id="quickLaunchResults" hidden></div>
+        </div>
+
+        <div class="mood-grid" id="moodGrid"></div>
+
+        <div class="mood-detail" id="moodDetail" style="display:none">
+          <div class="mood-detail-header">
+            <span id="moodDetailTitle"></span>
+            <button id="moodDetailClose" class="btn ghost small">Свернуть</button>
+          </div>
+          <div class="track-pick-list" id="moodDetailTracks"></div>
+        </div>
+
+        <p class="hint">Нажимайте на карточку настроения (или цифру-хотэкй) — трек внутри неё выберется автоматически и плавно перейдёт из текущего. Музыка внутри настроения никогда не останавливается сама — треки сменяют друг друга по кругу, пока вы не переключите настроение.</p>
+      </section>
+
+      <!-- MIX BUILDER -->
+      <section id="tab-mixbuilder" class="tab-panel">
+        <div class="mixbuilder-grid">
+          <div class="mb-column">
+            <h3>1. Выберите и упорядочите треки</h3>
+            <div class="mb-picker" id="mbPicker"></div>
+            <h4>Порядок в миксе</h4>
+            <ol class="mb-order-list" id="mbOrderList"></ol>
+            <div class="mb-order-actions">
+              <button id="mbShuffleBtn" class="btn ghost small">Перемешать порядок</button>
+              <button id="mbResetBtn" class="btn ghost small danger">Сброс выбора</button>
+            </div>
+          </div>
+
+          <div class="mb-column">
+            <h3>2. Настройки</h3>
+            <div class="neuro-mode-bar mb-neuro-mode-bar">
+              <label class="neuro-mode-switch">
+                <input type="checkbox" id="mbNeuroModeToggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span class="neuro-mode-text">🧠 Режим нейроперехода</span>
+              </label>
+              <p class="neuro-mode-hint">Сам решает тип перехода и длину под каждую пару треков в миксе — длина перехода и тип ниже становятся недоступны, пока он включён.</p>
+            </div>
+            <div class="neuro-mode-bar mb-neuro-mode-bar mb-tempo-bar">
+              <label class="neuro-mode-switch">
+                <input type="checkbox" id="mbAutoTempoToggle" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span class="neuro-mode-text">🎯 Авто-темп при переходах</span>
+              </label>
+              <p class="neuro-mode-hint">На каждом переходе темп заканчивающегося трека плавно подстраивается под темп начала следующего — работает и в предпрослушивании, и при экспорте файла.</p>
+            </div>
+            <label class="field">Длина перехода между треками
+              <input id="mbCrossfade" type="range" min="3" max="40" step="1" value="8" list="mbCrossfadeTicks" />
+              <datalist id="mbCrossfadeTicks"><option value="3"></option><option value="10"></option><option value="17"></option><option value="24"></option><option value="31"></option><option value="40"></option></datalist>
+              <span id="mbCrossfadeValue">8 с</span>
+            </label>
+            <div class="field-group-hint">Обрезка краёв трека — если переход всё равно звучит как затухание, скорее всего это не переход, а собственное затухание в конце/начале самого файла. Обрежьте его край перед склейкой (только для бесконечного микса, на сам трек в библиотеке не влияет).</div>
+            <label class="field">Обрезать начало
+              <input id="mbTrimStart" type="range" min="0" max="15" step="0.5" value="0" list="mbTrimTicks" />
+              <span id="mbTrimStartValue">0 с</span>
+            </label>
+            <label class="field">Обрезать конец
+              <input id="mbTrimEnd" type="range" min="0" max="15" step="0.5" value="0" list="mbTrimTicks" />
+              <span id="mbTrimEndValue">0 с</span>
+            </label>
+            <datalist id="mbTrimTicks"><option value="0"></option><option value="3"></option><option value="6"></option><option value="9"></option><option value="12"></option><option value="15"></option></datalist>
+            <label class="field">Длительность файла для скачивания
+              <input id="mbDuration" type="range" min="5" max="180" step="5" value="60" list="mbDurationTicks" />
+              <datalist id="mbDurationTicks"><option value="5"></option><option value="30"></option><option value="60"></option><option value="90"></option><option value="120"></option><option value="150"></option><option value="180"></option></datalist>
+              <span id="mbDurationValue">60 мин</span>
+            </label>
+            <label class="field">Формат файла
+              <select id="mbFormat">
+                <option value="mp3">MP3 (универсальный)</option>
+                <option value="wav">WAV (без потерь, большой размер)</option>
+                <option value="m4a">M4A / AAC (Apple)</option>
+                <option value="flac">FLAC (без потерь, сжатый)</option>
+              </select>
+            </label>
+            <label class="field" id="mbBitrateField">Битрейт
+              <select id="mbBitrate">
+                <option value="128">128 кбит/с</option>
+                <option value="192" selected>192 кбит/с</option>
+                <option value="320">320 кбит/с</option>
+              </select>
+            </label>
+            <label class="field">Тип перехода
+              <select id="mbTransitionType"></select>
+            </label>
+
+            <div class="mb-actions">
+              <button id="mbPreviewBtn" class="btn primary" disabled>▶ Прослушать бесконечный микс</button>
+              <div class="mb-now-playing" id="mbNowPlaying"></div>
+              <div class="mb-preview-scrubber" id="mbPreviewScrubber" hidden>
+                <div class="mb-preview-time">
+                  <span id="mbPreviewTimeCur">0:00</span>
+                  <span id="mbPreviewTimeTotal">0:00</span>
+                </div>
+                <div class="mb-preview-track" id="mbPreviewTrack">
+                  <div class="mb-preview-fill" id="mbPreviewFill"></div>
+                </div>
+                <div class="mb-preview-hint">Клик по полосе — перемотка к этому месту; отметки — смена трека</div>
+              </div>
+              <button id="mbExportBtn" class="btn accent" disabled>⬇ Скачать (до 3 часов)</button>
+              <div class="mb-ready-hint" id="mbReadyHint"></div>
+            </div>
+
+            <div class="mb-progress" id="mbProgress" style="display:none">
+              <div class="mb-progress-label" id="mbProgressLabel">Подготовка…</div>
+              <div class="mb-progress-track"><div class="mb-progress-fill" id="mbProgressFill"></div></div>
+            </div>
+            <div class="mb-result" id="mbResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIBRARY -->
+      <section id="tab-library" class="tab-panel">
+        <div class="library-toolbar">
+          <button id="importBtn" class="btn primary">+ Добавить треки</button>
+          <button id="exportLibraryBtn" class="btn ghost" title="Сохранить настроения, хотэкйи и порядок треков в файл — перенести в другой патч без повторной расстановки">⇩ Экспорт библиотеки</button>
+          <button id="importLibraryBtn" class="btn ghost" title="Загрузить настроения, хотэкйи и порядок из ранее экспортированного файла">⇧ Импорт библиотеки</button>
+          <div id="dropHint" class="drop-hint">…или перетащите mp3/wav/m4a/flac сюда (можно сразу 100+ файлов)</div>
+        </div>
+
+        <h3>Настроения</h3>
+        <div class="mood-editor" id="moodEditor"></div>
+
+        <h3>Треки (<span id="trackCount">0</span>)</h3>
+
+        <div class="library-filters">
+          <input id="librarySearch" type="text" class="lib-search" placeholder="🔎 Поиск по названию…" autocomplete="off" />
+          <div class="filter-label-group">
+            <label for="libraryMoodFilter">Настроение</label>
+            <select id="libraryMoodFilter"></select>
+          </div>
+          <div class="filter-label-group">
+            <label for="librarySortSelect">Сортировка</label>
+            <select id="librarySortSelect">
+              <option value="addedAt:desc">Дата — сначала новые</option>
+              <option value="addedAt:asc">Дата — сначала старые</option>
+              <option value="name:asc">Название А-Я</option>
+              <option value="name:desc">Название Я-А</option>
+              <option value="duration:desc">Длиннее сначала</option>
+              <option value="duration:asc">Короче сначала</option>
+              <option value="mood:asc">По настроению</option>
+              <option value="order:asc">По позиции (для настроения)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bulk-action-bar" id="bulkActionBar" style="display:none">
+          <span id="bulkCount"></span>
+          <select id="bulkMoodSelect"></select>
+          <button id="bulkApplyMoodBtn" class="btn ghost small">Присвоить настроение</button>
+          <button id="bulkDeleteBtn" class="btn ghost small danger">Удалить выбранные</button>
+          <button id="bulkClearBtn" class="btn ghost small">Снять выбор</button>
+        </div>
+
+        <table class="track-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectAllVisible" title="Выбрать все видимые" /></th>
+              <th>Название</th>
+              <th>Настроение</th>
+              <th id="positionColHeader" style="display:none">Позиция</th>
+              <th>Хотэкй</th>
+              <th>Анализ</th>
+              <th></th>
+              <th title="Разделить на части">✂</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="trackTableBody"></tbody>
+        </table>
+        <p class="hint">Совет: чтобы расставить треки по позициям для режима «По порядку», выберите конкретное настроение в фильтре выше и сортировку «По позиции» — появятся стрелки ▲▼.</p>
+      </section>
+
+      <!-- GLOBAL EQ + OUTPUT DEVICE -->
+      <section id="tab-eq" class="tab-panel">
+        <h3>Устройство вывода</h3>
+        <p class="hint">Куда играет звук приложения — колонки, наушники, внешний микшер, что подключено к компьютеру.</p>
+        <div class="output-device-row">
+          <select id="outputDeviceSelect"></select>
+          <button id="outputDeviceRefreshBtn" class="btn ghost small" title="Обновить список устройств">↻ Обновить</button>
+          <span id="outputDeviceHint" class="output-device-hint"></span>
+        </div>
+
+        <h3>Эквалайзер вывода</h3>
+        <p class="hint">Действует на весь звук, который сейчас играет — неважно, из «Живого пульта», «Бесконечного микса» или прослушивания в библиотеке.</p>
+
+        <div class="eq-curve-wrap">
+          <canvas id="eqCurveCanvas" width="700" height="160"></canvas>
+        </div>
+
+        <div class="eq-presets" id="eqPresets"></div>
+        <datalist id="eqTicks"><option value="-12"></option><option value="-6"></option><option value="0"></option><option value="6"></option><option value="12"></option></datalist>
+
+        <div class="eq-panel">
+          <div class="eq-band">
+            <div class="eq-value" id="eqValue0">0</div>
+            <input type="range" class="eq-slider" id="eqSlider0" min="-12" max="12" step="0.5" value="0" list="eqTicks" />
+            <div class="eq-freq-label">60 Гц</div>
+          </div>
+          <div class="eq-band">
+            <div class="eq-value" id="eqValue1">0</div>
+            <input type="range" class="eq-slider" id="eqSlider1" min="-12" max="12" step="0.5" value="0" list="eqTicks" />
+            <div class="eq-freq-label">250 Гц</div>
+          </div>
+          <div class="eq-band">
+            <div class="eq-value" id="eqValue2">0</div>
+            <input type="range" class="eq-slider" id="eqSlider2" min="-12" max="12" step="0.5" value="0" list="eqTicks" />
+            <div class="eq-freq-label">1 кГц</div>
+          </div>
+          <div class="eq-band">
+            <div class="eq-value" id="eqValue3">0</div>
+            <input type="range" class="eq-slider" id="eqSlider3" min="-12" max="12" step="0.5" value="0" list="eqTicks" />
+            <div class="eq-freq-label">4 кГц</div>
+          </div>
+          <div class="eq-band">
+            <div class="eq-value" id="eqValue4">0</div>
+            <input type="range" class="eq-slider" id="eqSlider4" min="-12" max="12" step="0.5" value="0" list="eqTicks" />
+            <div class="eq-freq-label">12 кГц</div>
+          </div>
+        </div>
+        <button id="eqResetBtn" class="btn ghost small">Сброс эквалайзера</button>
+      </section>
+    </main>
+
+    <div class="modal-overlay" id="renameModal" style="display:none">
+      <div class="modal-box">
+        <h4>Переименовать трек</h4>
+        <input type="text" id="renameModalInput" maxlength="200" />
+        <div class="modal-actions">
+          <button id="renameModalCancel" class="btn ghost small">Отмена</button>
+          <button id="renameModalSave" class="btn primary small">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track-splitting editor (Patch 3.0) -->
+    <div class="modal-overlay" id="segmentModal" style="display:none">
+      <div class="modal-box segment-modal-box">
+        <h4 id="segmentModalTitle">✂ Разделить трек</h4>
+        <p class="hint segment-modal-hint" id="segmentModalDuration"></p>
+        <div class="segment-canvas-wrap">
+          <canvas id="segmentCanvas" width="820" height="64"></canvas>
+        </div>
+        <div class="segment-parts-list" id="segmentPartsList"></div>
+        <button id="segmentAddPartBtn" class="btn ghost small">+ Добавить часть</button>
+        <div class="modal-actions">
+          <button id="segmentCancelBtn" class="btn ghost small">Отмена</button>
+          <button id="segmentSaveBtn" class="btn primary small">Сохранить разбивку</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cyberpunk HUD status strip (Patch 3.0) — live engine readout, fixed
+         to the bottom of the app; see updateHudStrip() in app.js. -->
+    <div class="hud-strip" id="hudStrip" aria-hidden="true">
+      <span class="hud-item"><span class="hud-dot" id="hudEngineDot"></span><span id="hudEngineState">ENGINE: IDLE</span></span>
+      <span class="hud-sep">·</span>
+      <span class="hud-item" id="hudSampleRate">— Hz</span>
+      <span class="hud-sep">·</span>
+      <span class="hud-item" id="hudTransition">ПЕРЕХОД: —</span>
+      <span class="hud-sep">·</span>
+      <span class="hud-item" id="hudTrackCount">0 треков</span>
+    </div>
+  </div>
+
+  <script src="analysis.js"></script>
+  <script src="audioEngine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
